@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diseño y Arquitectura de Software — Esteban Sandoval</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-0: #070a13;
+            --bg-1: #0d1220;
+            --surface: #111a2e;
+            --surface-2: #16213a;
+            --line: #1f2c47;
+            --cyan: #00e5ff;
+            --violet: #7c5cff;
+            --magenta: #ff3d81;
+            --text: #e8eefc;
+            --text-dim: #8291b3;
+            --text-faint: #4d5a78;
+            --accent: #00e5ff;
+        }
+
+        /* ---------- color de acento por clase ---------- */
+        .page.c2 {
+            --accent: #00e5ff;
+        }
+
+        /* Clase 2 — cian */
+        .page.c3 {
+            --accent: #18e0a8;
+        }
+
+        /* Clase 3 — verde azulado */
+        .page.c4 {
+            --accent: #ff4d6a;
+        }
+
+        /* Clase 4 — rojo alerta (seguridad) */
+        .page.c5 {
+            --accent: #7c5cff;
+        }
+
+        /* Clase 5 — violeta */
+        .page.c6 {
+            --accent: #ffb020;
+        }
+
+        /* Clase 6 — ámbar */
+        .page.c7 {
+            --accent: #4d8dff;
+        }
+
+        /* Clase 7 — azul eléctrico */
+        .page.c8 {
+            --accent: #d15cff;
+        }
+
+        /* Clase 8 — púrpura */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--bg-0);
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ---------- fondo animado tipo circuito ---------- */
+        #bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background-image:
+                linear-gradient(var(--line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--line) 1px, transparent 1px);
+            background-size: 42px 42px;
+            opacity: .35;
+            mask-image: radial-gradient(ellipse at 50% 40%, black 10%, transparent 75%);
+        }
+
+        #bg-glow {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(600px 400px at 15% 15%, rgba(124, 92, 255, .16), transparent 60%),
+                radial-gradient(700px 500px at 85% 85%, rgba(0, 229, 255, .13), transparent 60%);
+        }
+
+        .node {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--cyan);
+            z-index: 0;
+            box-shadow: 0 0 12px 2px var(--cyan);
+            animation: pulse 3.2s ease-in-out infinite;
+        }
+
+        .node.v {
+            background: var(--violet);
+            box-shadow: 0 0 12px 2px var(--violet);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: .15;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: .9;
+                transform: scale(1.6);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .node {
+                animation: none;
+                opacity: .4;
+            }
+        }
+
+        /* ---------- estructura de páginas ---------- */
+        .book {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .page {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            padding: 64px 8vw 110px;
+            overflow-y: auto;
+            animation: fadeSlide .5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .page {
+                animation: none;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--line);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .module-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+            background: color-mix(in srgb, var(--accent) 6%, transparent);
+            padding: 6px 14px;
+            border-radius: 100px;
+            margin-bottom: 22px;
+            transition: .3s;
+        }
+
+        .module-tag::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .page-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: clamp(28px, 4vw, 44px);
+            line-height: 1.15;
+            letter-spacing: .01em;
+            background: linear-gradient(90deg, #fff, var(--accent) 70%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 6px;
+            max-width: 900px;
+            transition: .3s;
+        }
+
+        .page-sub {
+            color: var(--text-dim);
+            font-size: 17px;
+            margin-bottom: 38px;
+            max-width: 720px;
+        }
+
+        .topic-block {
+            margin-bottom: 46px;
+        }
+
+        .topic-head {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .topic-icon {
+            width: 48px;
+            height: 48px;
+            flex: none;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: linear-gradient(160deg, var(--surface), var(--surface-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .02), 0 0 24px -8px var(--accent);
+            transition: .3s ease;
+        }
+
+        .topic-icon svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--accent);
+            transition: .3s ease;
+        }
+
+        .topic-head:hover .topic-icon {
+            transform: rotate(-6deg) scale(1.08);
+            border-color: var(--accent);
+        }
+
+        .topic-head:hover .topic-icon svg {
+            transform: scale(1.1);
+        }
+
+        .topic-head h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 500;
+            font-size: clamp(18px, 2.1vw, 23px);
+            color: #fff;
+            letter-spacing: .01em;
+        }
+
+        .term-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 14px;
+        }
+
+        .term-card {
+            background: linear-gradient(160deg, var(--surface), var(--bg-1));
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 16px 18px;
+            position: relative;
+            overflow: hidden;
+            transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        }
+
+        .term-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(var(--accent), var(--violet));
+            transition: width .25s ease;
+        }
+
+        .term-card:hover {
+            transform: translateY(-5px);
+            border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+            box-shadow: 0 14px 34px -16px var(--accent);
+        }
+
+        .term-card:hover::before {
+            width: 3px;
+        }
+
+        .term-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13.5px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .term-card p {
+            color: var(--text);
+            font-size: 15.5px;
+            line-height: 1.42;
+            font-weight: 500;
+        }
+
+        /* ---------- snippets de código ilustrativos ---------- */
+        .code-snippet {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: var(--bg-0);
+            border: 1px solid var(--line);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            line-height: 1.6;
+            color: var(--text-dim);
+            overflow-x: auto;
+            white-space: pre;
+        }
+
+        .code-snippet .kw {
+            color: var(--accent);
+        }
+
+        .code-snippet .cm {
+            color: var(--text-faint);
+            font-style: italic;
+        }
+
+        .code-snippet .st {
+            color: #9dffb0;
+        }
+
+        /* ---------- espacio para imagen del tema (tamaño fijo) ---------- */
+        .topic-image {
+            width: 100%;
+            max-width: 900px;
+            height: 390px;
+            margin: 0 0 40px;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            border: 1.5px dashed rgba(0, 229, 255, .35);
+            background: linear-gradient(160deg, var(--surface), var(--bg-1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .topic-image img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .img-placeholder {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text-faint);
+            text-align: center;
+            padding: 18px;
+            max-width: 480px;
+            letter-spacing: .02em;
+            pointer-events: none;
+        }
+
+        .img-placeholder b {
+            color: var(--text-dim);
+            display: block;
+            font-size: 14.5px;
+            margin-bottom: 5px;
+        }
+
+        @media(max-width:640px) {
+            .topic-image {
+                height: 170px;
+            }
+        }
+
+        .recap {
+            margin-top: 8px;
+            padding: 20px 22px;
+            border-radius: 12px;
+            border: 1px dashed rgba(124, 92, 255, .4);
+            background: rgba(124, 92, 255, .05);
+        }
+
+        .recap-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            letter-spacing: .14em;
+            color: var(--violet);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chip {
+            font-size: 13.5px;
+            font-family: 'JetBrains Mono', monospace;
+            padding: 6px 12px;
+            border-radius: 100px;
+            border: 1px solid var(--line);
+            color: var(--text-dim);
+            background: var(--surface);
+        }
+
+        /* ---------- portada ---------- */
+        .cover {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 8vw;
+        }
+
+        .cover .kicker {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--violet);
+            letter-spacing: .35em;
+            font-size: 13px;
+            margin-bottom: 26px;
+        }
+
+        .cover h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(34px, 6.4vw, 74px);
+            line-height: 1.08;
+            background: linear-gradient(100deg, #fff 10%, var(--cyan) 55%, var(--violet) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            max-width: 920px;
+            letter-spacing: .005em;
+        }
+
+        .cover .line {
+            width: 120px;
+            height: 3px;
+            margin: 30px 0;
+            background: linear-gradient(90deg, var(--cyan), var(--violet));
+            box-shadow: 0 0 14px var(--cyan);
+        }
+
+        .cover .author {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            color: var(--text);
+        }
+
+        .cover .author span {
+            color: var(--text-dim);
+        }
+
+        .cover .index-preview {
+            margin-top: 56px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-width: 760px;
+        }
+
+        .idx-chip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            color: var(--cyan);
+            border: 1px solid rgba(0, 229, 255, .3);
+            padding: 7px 13px;
+            border-radius: 8px;
+            background: rgba(0, 229, 255, .04);
+        }
+
+        /* ---------- navegación inferior ---------- */
+        .nav-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 26px;
+            padding: 18px 24px calc(18px + env(safe-area-inset-bottom));
+            background: linear-gradient(0deg, rgba(7, 10, 19, .96) 40%, rgba(7, 10, 19, 0));
+        }
+
+        .nav-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: .2s;
+            flex: none;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            border-color: var(--cyan);
+            box-shadow: 0 0 18px -4px var(--cyan);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn:disabled {
+            opacity: .28;
+            cursor: not-allowed;
+        }
+
+        .nav-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .nav-mid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 150px;
+        }
+
+        .nav-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            color: var(--text-dim);
+            letter-spacing: .1em;
+        }
+
+        .dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--line);
+            cursor: pointer;
+            transition: .25s;
+        }
+
+        .dot.on {
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+            width: 18px;
+            border-radius: 4px;
+        }
+
+        /* ---------- menú lateral ---------- */
+        .menu-btn {
+            position: fixed;
+            top: 22px;
+            left: 22px;
+            z-index: 6;
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            color: var(--cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .menu-btn:hover {
+            border-color: var(--cyan);
+        }
+
+        .menu-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 7;
+            background: rgba(4, 6, 12, .6);
+            backdrop-filter: blur(2px);
+            display: none;
+        }
+
+        .menu-overlay.open {
+            display: block;
+        }
+
+        .menu-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: min(340px, 86vw);
+            z-index: 8;
+            background: var(--bg-1);
+            border-right: 1px solid var(--line);
+            padding: 26px 22px;
+            transform: translateX(-100%);
+            transition: transform .35s ease;
+            overflow-y: auto;
+        }
+
+        .menu-panel.open {
+            transform: translateX(0);
+        }
+
+        .menu-panel h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            letter-spacing: .18em;
+            color: var(--text-faint);
+            text-transform: uppercase;
+            margin: 20px 0 10px;
+        }
+
+        .menu-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15.5px;
+            font-weight: 600;
+            padding: 10px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+
+        .menu-item:hover {
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        .menu-item.current {
+            background: rgba(0, 229, 255, .08);
+            color: var(--cyan);
+        }
+
+        .menu-close {
+            position: absolute;
+            top: 22px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+        }
+
+        .menu-close svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        @media(max-width:640px) {
+            .page {
+                padding: 60px 6vw 120px;
+            }
+
+            .term-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="bg-grid"></div>
+    <div id="bg-glow"></div>
+    <div class="node" style="top:18%;left:12%;"></div>
+    <div class="node v" style="top:70%;left:82%;animation-delay:.6s;"></div>
+    <div class="node" style="top:45%;left:92%;animation-delay:1.2s;"></div>
+    <div class="node v" style="top:85%;left:20%;animation-delay:1.8s;"></div>
+
+    <!-- ICONOS SVG REUTILIZABLES -->
+    <svg width="0" height="0" style="position:absolute">
+        <defs>
+            <symbol id="ic-uml" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="6" />
+                <rect x="14" y="3" width="7" height="6" />
+                <rect x="8.5" y="15" width="7" height="6" />
+                <path d="M6.5 9v3.5h11V9M12 12.5V15" />
+            </symbol>
+            <symbol id="ic-db" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="8" ry="3" />
+                <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+                <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+            </symbol>
+            <symbol id="ic-error" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 3 2 20h20L12 3Z" />
+                <path d="M12 10v4" />
+                <circle cx="12" cy="17" r=".6" fill="currentColor" />
+            </symbol>
+            <symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 2.5 4 5.5v6c0 5.2 3.4 8.6 8 10 4.6-1.4 8-4.8 8-10v-6L12 2.5Z" />
+                <path d="M9 12l2 2 4-4.5" />
+            </symbol>
+            <symbol id="ic-blueprint" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 12 12 3l9 9-9 9-9-9Z" />
+                <path d="M3 12h18M12 3v18" />
+            </symbol>
+            <symbol id="ic-layers" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+                <path d="M3 13l9 5 9-5M3 18l9 5 9-5" />
+            </symbol>
+            <symbol id="ic-branch" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="6" cy="5" r="2.2" />
+                <circle cx="6" cy="19" r="2.2" />
+                <circle cx="18" cy="12" r="2.2" />
+                <path d="M6 7.2V16.8M6 10c0 2.5 4 3 6 3.5 2 .5 4 .5 4-1.5" />
+            </symbol>
+            <symbol id="ic-gauge" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M4 15a8 8 0 1 1 16 0" />
+                <path d="M12 15 16 9" />
+                <circle cx="12" cy="15" r="1" fill="currentColor" />
+            </symbol>
+            <symbol id="ic-cube" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" />
+                <path d="M4 7.5 12 12l8-4.5M12 12v9" />
+            </symbol>
+            <symbol id="ic-puzzle" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M4 8h4.2a1.6 1.6 0 0 1 3 0H15v4.2a1.6 1.6 0 0 1 0 3V20H4v-4.8a1.6 1.6 0 0 0 0-3V8Z" />
+            </symbol>
+            <symbol id="ic-hex" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z" />
+                <circle cx="12" cy="12" r="2.6" />
+            </symbol>
+            <symbol id="ic-network" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="5" cy="6" r="2" />
+                <circle cx="19" cy="6" r="2" />
+                <circle cx="12" cy="18" r="2" />
+                <path d="M6.6 7.2 11 16M17.4 7.2 13 16M7 6h10" />
+            </symbol>
+            <symbol id="ic-arrow-left" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M15 5 8 12l7 7" />
+            </symbol>
+            <symbol id="ic-arrow-right" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M9 5l7 7-7 7" />
+            </symbol>
+            <symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+            </symbol>
+            <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+            </symbol>
+        </defs>
+    </svg>
+
+    <!-- MENÚ LATERAL -->
+    <button class="menu-btn" id="menuOpenBtn" aria-label="Abrir índice"><svg>
+            <use href="#ic-menu" />
+        </svg></button>
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <nav class="menu-panel" id="menuPanel">
+        <button class="menu-close" id="menuCloseBtn" aria-label="Cerrar índice"><svg>
+                <use href="#ic-close" />
+            </svg></button>
+        <h4>Índice del curso</h4>
+        <div id="menuList"></div>
+    </nav>
+
+    <div class="book" id="book">
+
+        <!-- PORTADA -->
+        <section class="page cover-page active" data-title="Portada">
+            <div class="cover">
+                <div class="kicker">COMPENDIO TÉCNICO // MÓDULOS 02–08</div>
+                <h1>DISEÑO Y<br>ARQUITECTURA<br>DE SOFTWARE</h1>
+                <div class="line"></div>
+                <div class="author">Elaborado por <span>Esteban Sandoval</span></div>
+                <div class="index-preview">
+                    <span class="idx-chip">02 · Calidad &amp; UML</span>
+                    <span class="idx-chip">03 · Persistencia</span>
+                    <span class="idx-chip">04 · Errores &amp; Seguridad</span>
+                    <span class="idx-chip">05 · Arquitectura</span>
+                    <span class="idx-chip">06 · Decisiones &amp; Frameworks</span>
+                    <span class="idx-chip">07 · Calidad &amp; OOP</span>
+                    <span class="idx-chip">08 · Patrones &amp; Componentes</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 2 -->
+        <section class="page c2" data-title="Clase 2 — Calidad y UML">
+            <div class="module-tag">Módulo 02</div>
+            <h1 class="page-title">Calidad del Software y UML</h1>
+            <p class="page-sub">Atributos que definen un software bien construido y el lenguaje visual para modelarlo.
+            </p>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-gauge" />
+                        </svg></div>
+                    <h2>Calidad del Software y UML</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Calidad del software</h3>
+                        <p>Grado en que un sistema cumple los requisitos funcionales y no funcionales esperados por el
+                            usuario. No se mide solo con "funciona o no funciona": incluye atributos como confiabilidad,
+                            eficiencia y facilidad de uso. Se evalúa durante todo el ciclo de vida, no solo al final del
+                            desarrollo, y suele apoyarse en normas como ISO/IEC 25010.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Mantenibilidad</h3>
+                        <p>Facilidad para modificar, corregir o extender el código sin introducir nuevos errores.
+                            Depende de factores como la modularidad, la legibilidad del código y la existencia de
+                            pruebas automatizadas. Un sistema mantenible reduce drásticamente el costo de evolucionar el
+                            software con el tiempo.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Escalabilidad</h3>
+                        <p>Capacidad del sistema de soportar el crecimiento de carga o usuarios sin perder rendimiento.
+                            Puede lograrse de forma vertical (más recursos en un mismo servidor) u horizontal (más
+                            instancias trabajando en paralelo). Se planifica desde el diseño, no se agrega al final.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Disponibilidad</h3>
+                        <p>Proporción de tiempo en que el sistema está operativo y accesible para el usuario final. Se
+                            suele expresar en "nueves" (99.9%, 99.99%...) y depende de mecanismos como redundancia,
+                            balanceo de carga y recuperación automática ante fallos.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Rendimiento</h3>
+                        <p>Velocidad y eficiencia con la que el sistema responde ante una carga de trabajo dada. Se mide
+                            con métricas como tiempo de respuesta, throughput y uso de recursos (CPU, memoria, red), e
+                            impacta directamente en la experiencia del usuario.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Introducción a UML</h3>
+                        <p>Lenguaje gráfico estándar para especificar, visualizar y documentar el diseño de un sistema.
+                            Permite que analistas, desarrolladores y stakeholders compartan un mismo modelo visual
+                            antes, durante y después de construir el software, reduciendo ambigüedades.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Calidad del Software y UML: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/uml.jpg" alt="Imagen — Calidad del Software y UML"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-uml" />
+                        </svg></div>
+                    <h2>UML Aplicado al Diseño</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Diagramas de casos de uso</h3>
+                        <p>Representan las interacciones entre actores (usuarios u otros sistemas) y el sistema para
+                            lograr un objetivo concreto. Se enfocan en el "qué" hace el sistema, no en el "cómo", y son
+                            ideales para levantar y validar requisitos con el cliente al inicio del proyecto.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Diagramas de clases</h3>
+                        <p>Modelan la estructura estática del sistema: clases, atributos, métodos y sus relaciones. Es
+                            uno de los diagramas UML más usados porque sirve de puente directo entre el análisis y la
+                            implementación en código orientado a objetos.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Relaciones UML</h3>
+                        <p>Asociación, herencia, agregación y composición describen cómo se conectan los elementos del
+                            modelo. Cada tipo de relación implica un grado distinto de dependencia y de "vida"
+                            compartida entre los objetos involucrados.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Paquetes</h3>
+                        <p>Agrupan elementos relacionados del modelo para organizar y modularizar el diseño. Funcionan
+                            como carpetas conceptuales que facilitan entender sistemas grandes al dividirlos en partes
+                            más manejables y cohesivas.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — UML Aplicado al Diseño: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/aplicacionUML.jpg" alt="Imagen — UML Aplicado al Diseño"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 3 -->
+        <section class="page c3" data-title="Clase 3 — Persistencia de Datos">
+            <div class="module-tag">Módulo 03</div>
+            <h1 class="page-title">Persistencia de Datos</h1>
+            <p class="page-sub">Cómo el software guarda, recupera y organiza su información de forma duradera.</p>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-db" />
+                        </svg></div>
+                    <h2>Persistencia de Datos</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Persistencia de datos</h3>
+                        <p>Mecanismo que permite que la información sobreviva más allá de la ejecución del programa. Sin
+                            persistencia, todo dato se perdería al cerrar la aplicación; por eso es uno de los pilares
+                            de cualquier sistema que necesite recordar estado entre sesiones.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Bases de datos empresariales</h3>
+                        <p>Sistemas robustos diseñados para gestionar grandes volúmenes de datos críticos de negocio.
+                            Priorizan integridad, seguridad, concurrencia y capacidad de recuperación ante fallos, ya
+                            que suelen soportar operaciones de misión crítica las 24 horas.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>ORM</h3>
+                        <p>Técnica (Object-Relational Mapping) que traduce automáticamente objetos del código a tablas
+                            de una base de datos relacional, y viceversa. Evita escribir SQL manual de forma repetitiva
+                            y permite trabajar con la base de datos usando el mismo lenguaje orientado a objetos del
+                            resto de la aplicación.</p>
+                        <pre class="code-snippet"><span class="cm">// el ORM traduce esto a SQL por ti</span>
+User user = repository.<span class="kw">findById</span>(1);
+user.setName(<span class="st">"Nuevo nombre"</span>);
+repository.<span class="kw">save</span>(user);</pre>
+                    </div>
+                    <div class="term-card">
+                        <h3>Patrón Repository</h3>
+                        <p>Aísla la lógica de acceso a datos detrás de una interfaz común, ocultando el origen de los
+                            datos (base relacional, NoSQL, API externa, etc.). Facilita las pruebas unitarias y permite
+                            cambiar la fuente de datos sin afectar la lógica de negocio.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>JPA / Hibernate</h3>
+                        <p>JPA es la especificación estándar de Java para persistencia; Hibernate es su implementación
+                            más usada. Juntos permiten mapear clases Java a tablas, gestionar relaciones y ejecutar
+                            consultas sin escribir SQL puro en la mayoría de los casos.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Diseño de acceso a datos</h3>
+                        <p>Planificación de cómo las capas de la aplicación consultan y modifican la información
+                            almacenada. Incluye decidir estrategias de caché, transacciones, manejo de concurrencia y
+                            qué patrón (Repository, DAO) se usará para mantener esa capa desacoplada del resto del
+                            sistema.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Persistencia de Datos: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/3datos.jpg" alt="Imagen — Persistencia de Datos"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 4 -->
+        <section class="page c4" data-title="Clase 4 — Errores y Seguridad">
+            <div class="module-tag">Módulo 04</div>
+            <h1 class="page-title">Control de Errores y Seguridad</h1>
+            <p class="page-sub">Sistemas que resisten fallos y se protegen frente a accesos no autorizados.</p>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-error" />
+                        </svg></div>
+                    <h2>Control de Errores y Tolerancia a Fallos</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Manejo de excepciones</h3>
+                        <p>Captura y gestión controlada de errores en tiempo de ejecución para evitar caídas del
+                            sistema. Un buen manejo distingue entre errores esperables (validaciones) e inesperados
+                            (fallas de red o de hardware), respondiendo de forma distinta a cada uno.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Logging</h3>
+                        <p>Registro estructurado de eventos del sistema, clave para depurar y auditar el comportamiento.
+                            Un buen logging define niveles (info, warning, error), incluye contexto suficiente y evita
+                            registrar datos sensibles del usuario.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Monitoreo</h3>
+                        <p>Observación continua del estado y métricas del sistema para detectar problemas a tiempo.
+                            Incluye dashboards, alertas automáticas y métricas de negocio y técnicas, permitiendo actuar
+                            antes de que el usuario final note una falla.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Resiliencia</h3>
+                        <p>Capacidad del sistema de seguir funcionando de forma aceptable pese a fallos parciales.
+                            Técnicas como circuit breakers, reintentos con backoff y degradación controlada del servicio
+                            ayudan a lograrla.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Tolerancia a fallos</h3>
+                        <p>Diseño que permite al sistema continuar operando incluso cuando un componente falla,
+                            normalmente mediante redundancia: si una instancia cae, otra toma su lugar sin que el
+                            usuario perciba interrupción.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Recuperación ante errores</h3>
+                        <p>Estrategias para restaurar el sistema a un estado estable tras una falla, como reintentos
+                            automáticos, respaldos (backups), puntos de control (checkpoints) y planes de recuperación
+                            ante desastres.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Control de Errores y Tolerancia a Fallos: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/4pesi.jpg" alt="Imagen — Control de Errores y Tolerancia a Fallos"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-shield" />
+                        </svg></div>
+                    <h2>Seguridad en Aplicaciones</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Principios de seguridad</h3>
+                        <p>Confidencialidad, integridad y disponibilidad (la tríada CIA) son la base de todo diseño
+                            seguro: que solo vea la información quien debe, que no sea alterada indebidamente, y que
+                            esté disponible cuando se necesite.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Autenticación</h3>
+                        <p>Proceso de verificar que un usuario es quien dice ser, típicamente con contraseña, biometría
+                            o un segundo factor (2FA). Responde a la pregunta "¿quién eres?".</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Autorización</h3>
+                        <p>Determina qué acciones o recursos puede usar un usuario ya autenticado. Responde a "¿qué
+                            puedes hacer?" y suele implementarse con roles y permisos.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Gestión de sesiones</h3>
+                        <p>Control del estado de un usuario autenticado a lo largo de su interacción con el sistema,
+                            incluyendo expiración, renovación y cierre seguro de la sesión para evitar accesos
+                            indebidos.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>JWT</h3>
+                        <p>Token firmado (JSON Web Token) que transporta de forma segura información de identidad entre
+                            cliente y servidor. Es autocontenido, lo que permite validarlo sin consultar una base de
+                            datos en cada petición.</p>
+                        <pre class="code-snippet"><span class="kw">Authorization:</span> Bearer eyJhbGciOi...
+<span class="cm">// el servidor solo valida la firma</span></pre>
+                    </div>
+                    <div class="term-card">
+                        <h3>OWASP Top 10</h3>
+                        <p>Listado de los riesgos de seguridad más críticos en aplicaciones web, actualizado
+                            periódicamente por la comunidad OWASP. Incluye fallas como inyección SQL, fallas de
+                            autenticación y configuraciones inseguras.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Seguridad en Aplicaciones: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/4seguridad.jpg" alt="Imagen — Seguridad en Aplicaciones"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 5 -->
+        <section class="page c5" data-title="Clase 5 — Arquitectura">
+            <div class="module-tag">Módulo 05</div>
+            <h1 class="page-title">Estructuras y Estilos Arquitectónicos</h1>
+            <p class="page-sub">Las decisiones de más alto nivel que definen la forma general de un sistema.</p>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-blueprint" />
+                        </svg></div>
+                    <h2>Estructuras Arquitectónicas</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Arquitectura de software</h3>
+                        <p>Conjunto de decisiones estructurales fundamentales sobre cómo se organiza un sistema: sus
+                            componentes principales, cómo se relacionan entre sí y los principios que guían su diseño y
+                            evolución a largo plazo.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Stakeholders</h3>
+                        <p>Personas o grupos con interés en el sistema (usuarios, clientes, equipo técnico, negocio)
+                            cuyas necesidades y preocupaciones influyen directamente en las decisiones de diseño.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Puntos de vista arquitectónicos</h3>
+                        <p>Perspectivas distintas (técnica, de negocio, de seguridad, de infraestructura) desde las que
+                            se analiza la arquitectura, ya que cada stakeholder necesita entender el sistema desde su
+                            propio ángulo.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Documentación arquitectónica</h3>
+                        <p>Registro formal de las decisiones y estructuras del sistema para su comunicación y
+                            mantenimiento. Evita que el conocimiento arquitectónico dependa únicamente de la memoria de
+                            quienes lo diseñaron.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Vistas lógicas y físicas</h3>
+                        <p>La vista lógica representa la organización funcional del software (módulos, clases); la vista
+                            física representa su distribución real de despliegue (servidores, redes, nodos).</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Estructuras Arquitectónicas: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/5estrucut.jpg" alt="Imagen — Estructuras Arquitectónicas"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-layers" />
+                        </svg></div>
+                    <h2>Estilos Arquitectónicos</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Arquitectura monolítica</h3>
+                        <p>Toda la aplicación se construye y despliega como una única unidad indivisible. Es simple de
+                            desarrollar y desplegar al inicio, pero puede volverse difícil de escalar y mantener a
+                            medida que el proyecto crece.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Cliente-Servidor</h3>
+                        <p>Modelo donde un cliente solicita servicios y un servidor centralizado los provee. Es la base
+                            conceptual de la mayoría de aplicaciones web y móviles actuales.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Arquitectura en capas</h3>
+                        <p>Organiza el sistema en niveles con responsabilidades claras (presentación, lógica de negocio,
+                            acceso a datos), donde cada capa solo se comunica con la capa inmediatamente inferior.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>SOA</h3>
+                        <p>Arquitectura Orientada a Servicios: estilo basado en servicios reutilizables que se comunican
+                            mediante contratos definidos, pensado para integrar sistemas heterogéneos dentro de una
+                            organización.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Microservicios</h3>
+                        <p>Divide la aplicación en servicios pequeños, independientes y desplegables por separado, cada
+                            uno con su propia base de datos y ciclo de vida, comunicándose normalmente por APIs o
+                            mensajería.</p>
+                    </div>
+                </div>
+                <br>
+                <!-- 👉 IMAGEN — Estilos Arquitectónicos: cambia el src -->
+                <div class="topic-image">
+                    <span class="img-placeholder"><b>Imagen del tema</b>Reemplaza el src del &lt;img&gt;.</span>
+                    <img src="src/5estilo.jpg" alt="Imagen — Estilos Arquitectónicos"
+                        onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 6 -->
+        <section class="page c6" data-title="Clase 6 — Decisiones y Frameworks">
+            <div class="module-tag">Módulo 06</div>
+            <h1 class="page-title">Decisiones Arquitectónicas y Frameworks</h1>
+            <p class="page-sub">Cómo se eligen soluciones arquitectónicas y las herramientas que las implementan.</p>
+
+            <br>
+            <!-- 👉 IMAGEN CLASE 6: reemplaza el src="" por la ruta de tu imagen -->
+            <div class="topic-image">
+                <span class="img-placeholder"><b>Espacio para imagen</b>Reemplaza el atributo src del &lt;img&gt; de
+                    abajo por la ruta de tu imagen.</span>
+                <img src="src/6decisi.jpg" alt="Imagen — Decisiones Arquitectónicas y Frameworks"
+                    onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-branch" />
+                        </svg></div>
+                    <h2>Decisiones Arquitectónicas y Frameworks</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Decisiones arquitectónicas</h3>
+                        <p>Elecciones significativas y difíciles de revertir que moldean la estructura del sistema, como
+                            elegir monolito vs. microservicios o SQL vs. NoSQL. Suelen documentarse formalmente mediante
+                            ADRs (Architecture Decision Records).</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Trade-offs</h3>
+                        <p>Concesiones entre atributos de calidad que compiten entre sí al tomar una decisión: por
+                            ejemplo, ganar escalabilidad puede implicar sacrificar simplicidad o aumentar la latencia de
+                            las consultas.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Factores de calidad</h3>
+                        <p>Criterios como rendimiento, seguridad, costo y mantenibilidad que guían y justifican una
+                            decisión de diseño, priorizándolos según las necesidades reales del negocio.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Frameworks de desarrollo</h3>
+                        <p>Conjuntos de herramientas, librerías y convenciones que aceleran la construcción de
+                            aplicaciones, evitando reinventar soluciones a problemas ya resueltos (enrutamiento,
+                            seguridad, persistencia).</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Spring Boot</h3>
+                        <p>Framework Java que simplifica la creación de aplicaciones empresariales listas para
+                            producción, reduciendo la configuración manual mediante convenciones y auto-configuración.
+                        </p>
+                        <pre class="code-snippet"><span class="kw">@RestController</span>
+class UserController {
+  <span class="kw">@GetMapping</span>(<span class="st">"/users"</span>)
+  List&lt;User&gt; all() { <span class="kw">return</span> service.findAll(); }
+}</pre>
+                    </div>
+                    <div class="term-card">
+                        <h3>Flask</h3>
+                        <p>Microframework de Python minimalista, ideal para servicios y APIs ligeras donde se necesita
+                            control total sobre los componentes que se agregan al proyecto.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Django</h3>
+                        <p>Framework de Python de alto nivel, con baterías incluidas (ORM, autenticación, panel de
+                            administración) para desarrollo rápido y seguro de aplicaciones robustas.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="recap">
+                <div class="recap-title">Conexión con clases anteriores</div>
+                <div class="chip-row">
+                    <span class="chip">Persistencia</span><span class="chip">Seguridad</span><span class="chip">Manejo
+                        de errores</span>
+                    <span class="chip">Arquitectura</span><span class="chip">Estilos arquitectónicos</span><span
+                        class="chip">Frameworks</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 7 -->
+        <section class="page c7" data-title="Clase 7 — Calidad y OOP">
+            <div class="module-tag">Módulo 07</div>
+            <h1 class="page-title">Atributos de Calidad y Diseño OO</h1>
+            <p class="page-sub">Estándares para medir un buen sistema y principios para escribir buen código.</p>
+
+        <br>
+            <!-- 👉 IMAGEN CLASE 7: reemplaza el src="" por la ruta de tu imagen -->
+            <div class="topic-image">
+                <span class="img-placeholder"><b>Espacio para imagen</b>Reemplaza el atributo src del &lt;img&gt; de
+                    abajo por la ruta de tu imagen.</span>
+                <img src="src/7calida.jpg" alt="Imagen — Atributos de Calidad y Diseño OO"
+                    onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-gauge" />
+                        </svg></div>
+                    <h2>Atributos de Calidad</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Rendimiento</h3>
+                        <p>Rapidez de respuesta del sistema ante las solicitudes que recibe, medida en tiempos de
+                            respuesta y capacidad de procesamiento bajo distintas condiciones de carga.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Escalabilidad</h3>
+                        <p>Capacidad de crecer en carga o usuarios sin degradar el servicio, ya sea agregando más
+                            recursos a un servidor o sumando más instancias del sistema.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Disponibilidad</h3>
+                        <p>Tiempo real en que el sistema permanece accesible y operativo frente al tiempo total, un
+                            indicador clave en acuerdos de nivel de servicio (SLA).</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Mantenibilidad</h3>
+                        <p>Facilidad para evolucionar el sistema con el menor esfuerzo posible: agregar funciones,
+                            corregir errores o adaptarlo a nuevos requisitos sin romper lo existente.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Seguridad</h3>
+                        <p>Protección del sistema frente a accesos, usos o modificaciones no autorizadas, cubriendo
+                            tanto los datos como la infraestructura que los soporta.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Usabilidad</h3>
+                        <p>Facilidad con la que un usuario aprende a utilizar el sistema de forma efectiva, con una
+                            curva de aprendizaje baja y una interfaz coherente.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-cube" />
+                        </svg></div>
+                    <h2>Diseño Orientado a Objetos</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Principios SOLID</h3>
+                        <p>Cinco reglas (Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation,
+                            Dependency Inversion) que guían un diseño orientado a objetos flexible, desacoplado y
+                            mantenible.</p>
+                        <pre class="code-snippet"><span class="cm">// SRP: una responsabilidad por clase</span>
+class InvoicePrinter { print(i) {} }
+class InvoiceSaver   { save(i)  {} }</pre>
+                    </div>
+                    <div class="term-card">
+                        <h3>Clean Code</h3>
+                        <p>Prácticas para escribir código claro, simple y fácil de entender por otros: buenos nombres,
+                            funciones cortas, sin duplicación y con una única responsabilidad por unidad.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Refactorización</h3>
+                        <p>Mejorar la estructura interna del código sin alterar su comportamiento externo, apoyándose en
+                            pruebas automatizadas que garanticen que nada se rompe en el proceso.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Buenas prácticas de diseño</h3>
+                        <p>Convenciones probadas (como DRY, KISS o YAGNI) que reducen errores, facilitan el trabajo en
+                            equipo y hacen el código más predecible para cualquiera que lo lea después.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASE 8 -->
+        <section class="page c8" data-title="Clase 8 — Patrones y Componentes">
+            <div class="module-tag">Módulo 08</div>
+            <h1 class="page-title">Patrones y Diseño Basado en Componentes</h1>
+            <p class="page-sub">Soluciones probadas y una arquitectura que separa el dominio de la infraestructura.</p>
+
+            <br>
+            <!-- 👉 IMAGEN CLASE 8: reemplaza el src="" por la ruta de tu imagen -->
+            <div class="topic-image">
+                <span class="img-placeholder"><b>Espacio para imagen</b>Reemplaza el atributo src del &lt;img&gt; de
+                    abajo por la ruta de tu imagen.</span>
+                <img src="src/8patron.jpg" alt="Imagen — Patrones y Diseño Basado en Componentes"
+                    onerror="this.style.display='none'" onload="this.previousElementSibling.style.display='none'">
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-puzzle" />
+                        </svg></div>
+                    <h2>Patrones de Diseño</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Singleton</h3>
+                        <p>Garantiza que una clase tenga una única instancia accesible globalmente, útil para recursos
+                            compartidos como conexiones a base de datos o configuración global. Debe usarse con cuidado
+                            para no crear dependencias ocultas.</p>
+                        <pre class="code-snippet"><span class="kw">class</span> Config {
+  <span class="kw">static</span> instance;
+  <span class="kw">static</span> get() {
+    <span class="kw">return</span> instance ??= <span class="kw">new</span> Config();
+  }
+}</pre>
+                    </div>
+                    <div class="term-card">
+                        <h3>Factory Method</h3>
+                        <p>Delega la creación de objetos a subclases, desacoplando el código cliente de las clases
+                            concretas que finalmente se instancian. Facilita agregar nuevos tipos sin modificar el
+                            código existente.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Strategy</h3>
+                        <p>Permite intercambiar algoritmos en tiempo de ejecución sin modificar el cliente, encapsulando
+                            cada variante de comportamiento en su propia clase intercambiable.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Observer</h3>
+                        <p>Notifica automáticamente a varios objetos (observadores) cuando cambia el estado de otro
+                            (sujeto), muy usado en sistemas de eventos e interfaces reactivas.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-cube" />
+                        </svg></div>
+                    <h2>Diseño Basado en Componentes</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Componentes de software</h3>
+                        <p>Unidades independientes y reemplazables que encapsulan una funcionalidad concreta, con
+                            límites claros y una interfaz bien definida para interactuar con el resto del sistema.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Reutilización de componentes</h3>
+                        <p>Aprovechar piezas ya construidas y probadas en distintos proyectos o módulos, reduciendo
+                            tiempo de desarrollo y aumentando la confiabilidad al reusar código validado.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Interfaces y contratos</h3>
+                        <p>Definen cómo se comunican los componentes sin exponer su implementación interna, permitiendo
+                            cambiar por dentro un componente sin afectar a quienes lo consumen.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="topic-block">
+                <div class="topic-head">
+                    <div class="topic-icon"><svg>
+                            <use href="#ic-hex" />
+                        </svg></div>
+                    <h2>Arquitectura Hexagonal</h2>
+                </div>
+                <div class="term-grid">
+                    <div class="term-card">
+                        <h3>Puertos y adaptadores</h3>
+                        <p>El dominio expone puertos (interfaces) y los adaptadores conectan esos puertos con el mundo
+                            exterior (bases de datos, APIs, interfaces de usuario), permitiendo cambiar la tecnología
+                            externa sin tocar el núcleo.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Casos de uso</h3>
+                        <p>Representan la lógica de aplicación que orquesta las reglas del dominio para cumplir un
+                            objetivo concreto solicitado desde el exterior del sistema.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Dominio</h3>
+                        <p>Núcleo del sistema con las reglas de negocio, aislado de detalles técnicos como el framework,
+                            la base de datos o el protocolo de comunicación usados.</p>
+                    </div>
+                    <div class="term-card">
+                        <h3>Separación de responsabilidades</h3>
+                        <p>Cada parte del sistema atiende una única preocupación bien delimitada, lo que facilita
+                            probar, mantener y reemplazar piezas de forma independiente.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="recap">
+                <div class="recap-title">Integración de conceptos del curso</div>
+                <div class="chip-row">
+                    <span class="chip">UML</span><span class="chip">Persistencia</span><span
+                        class="chip">Arquitectura</span>
+                    <span class="chip">Calidad</span><span class="chip">SOLID</span><span class="chip">Patrones de
+                        diseño</span>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <div class="nav-bar">
+        <button class="nav-btn" id="prevBtn" aria-label="Página anterior"><svg>
+                <use href="#ic-arrow-left" />
+            </svg></button>
+        <div class="nav-mid">
+            <div class="dots" id="dots"></div>
+            <div class="nav-count" id="navCount">01 / 08</div>
+        </div>
+        <button class="nav-btn" id="nextBtn" aria-label="Página siguiente"><svg>
+                <use href="#ic-arrow-right" />
+            </svg></button>
+    </div>
+
+    <script>
+        const pages = Array.from(document.querySelectorAll('.page'));
+        const total = pages.length;
+        let current = 0;
+
+        const dotsEl = document.getElementById('dots');
+        pages.forEach((p, i) => {
+            const d = document.createElement('div');
+            d.className = 'dot' + (i === 0 ? ' on' : '');
+            d.addEventListener('click', () => goTo(i));
+            dotsEl.appendChild(d);
+        });
+        const dotEls = Array.from(dotsEl.children);
+
+        const menuList = document.getElementById('menuList');
+        pages.forEach((p, i) => {
+            const b = document.createElement('button');
+            b.className = 'menu-item' + (i === 0 ? ' current' : '');
+            b.textContent = p.dataset.title;
+            b.addEventListener('click', () => { goTo(i); closeMenu(); });
+            menuList.appendChild(b);
+        });
+        const menuItems = Array.from(menuList.children);
+
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const navCount = document.getElementById('navCount');
+
+        function render() {
+            pages.forEach((p, i) => p.classList.toggle('active', i === current));
+            dotEls.forEach((d, i) => d.classList.toggle('on', i === current));
+            menuItems.forEach((m, i) => m.classList.toggle('current', i === current));
+            prevBtn.disabled = current === 0;
+            nextBtn.disabled = current === total - 1;
+            navCount.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+            pages[current].scrollTop = 0;
+            document.querySelector('.book').scrollTop = 0;
+        }
+        function goTo(i) { current = Math.max(0, Math.min(total - 1, i)); render(); }
+        prevBtn.addEventListener('click', () => goTo(current - 1));
+        nextBtn.addEventListener('click', () => goTo(current + 1));
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') goTo(current + 1);
+            if (e.key === 'ArrowLeft') goTo(current - 1);
+            if (e.key === 'Escape') closeMenu();
+        });
+
+        // menú lateral
+        const menuBtn = document.getElementById('menuOpenBtn');
+        const menuCloseBtn = document.getElementById('menuCloseBtn');
+        const menuPanel = document.getElementById('menuPanel');
+        const menuOverlay = document.getElementById('menuOverlay');
+        function openMenu() { menuPanel.classList.add('open'); menuOverlay.classList.add('open'); }
+        function closeMenu() { menuPanel.classList.remove('open'); menuOverlay.classList.remove('open'); }
+        menuBtn.addEventListener('click', openMenu);
+        menuCloseBtn.addEventListener('click', closeMenu);
+        menuOverlay.addEventListener('click', closeMenu);
+
+        // swipe táctil simple
+        let touchX = null;
+        document.addEventListener('touchstart', e => touchX = e.touches[0].clientX);
+        document.addEventListener('touchend', e => {
+            if (touchX === null) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            if (Math.abs(dx) > 60) { dx < 0 ? goTo(current + 1) : goTo(current - 1); }
+            touchX = null;
+        });
+
+        render();
+    </script>
+</body>
+
+</html>
